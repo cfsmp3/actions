@@ -99,7 +99,7 @@ EOF
   git clone -q --depth=1 --no-tags --branch "$ref" "file://$REMOTE" "$CASE_DIR/pkg"
 
   write_voulage "$CASE_DIR/voulage" "$package" "$ref"
-  cp -r "$CASE_DIR/voulage" "$CASE_DIR/voulage.orig"
+  cp -R "$CASE_DIR/voulage" "$CASE_DIR/voulage.orig"
 }
 
 # run_entrypoint <package> <ref> [<package-repo>]
