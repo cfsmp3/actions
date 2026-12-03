@@ -83,13 +83,21 @@ run right after the build, in the same container, against the binary packages
 that were just built:
 
 ```sh
-sudo autopkgtest --output-dir <dir> --no-built-binaries --user <build user> <built .debs> <package dir> -- null
+sudo autopkgtest --output-dir <dir> --no-built-binaries --user <build user> <package dir> -- null
 ```
 
 - The container is the testbed (the `null` virtualization server). Test
   dependencies are installed with the container's apt sources, which include
   the Regolith archive of the target stage, distro and codename that the build
   added for internal build dependencies (if that archive exists).
+- The built `.deb` files are not passed to autopkgtest (6.6 and later refuse
+  local binaries on the `null` testbed). Before the tests, they are added to
+  the container as a local apt repository
+  (`/etc/apt/sources.list.d/00autopkgtest-local.list`), and each built package
+  is pinned to its built version (priority 1001,
+  `/etc/apt/preferences.d/00autopkgtest-local`). Each test installs only the
+  packages it depends on, so packages of the same source that conflict with
+  each other are fine.
 - Packages without `debian/tests/control` skip this step.
 - `auto` (the default) runs the tests only if `only-build` is `"true"`, which is
   what `test-pr.yml` uses. Publish workflows (`only-build: "false"`) do not run
@@ -125,8 +133,12 @@ Run the same tests locally on a system with the Regolith archive configured:
 
 ```sh
 sudo autopkgtest . -- null              # in a clean tree: build the package, then test it
-sudo autopkgtest ../*.deb . -- null     # test packages that are already built
+sudo autopkgtest ../*.deb . -- null     # test packages that are already built (autopkgtest < 6.6)
 ```
+
+autopkgtest 6.6 and later refuse the `.deb` files on the `null` testbed. Make
+them available to apt instead, as the CI does, and pass only the tree with
+`--no-built-binaries`.
 
 ## Scenarios
 

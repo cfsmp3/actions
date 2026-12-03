@@ -4,6 +4,11 @@
 # packages that build-package has just built. The tests run in the same build
 # container (autopkgtest's "null" testbed), with the same apt sources, which
 # include the Regolith archive of the target stage when it exists.
+#
+# The built packages are not passed to autopkgtest: from 6.6 on it refuses
+# local binaries on a testbed that cannot be reverted, such as null. They go
+# into a local apt repository instead, pinned so that apt installs them rather
+# than any other version, and autopkgtest only gets the source tree.
 
 set -eo pipefail
 
@@ -55,6 +60,37 @@ rm -rf "$OUTPUT_PATH"
 
 echo -e "\033[0;34mRunning autopkgtests of ${PACKAGE_NAME} for ${DISTRO}/${CODENAME} (stage=${STAGE} arch=${ARCH})...\033[0m"
 
+# Each test installs its own dependencies with apt, so packages of this source
+# that conflict with each other never have to be installed together. The pin
+# (above 1000) selects the built version of each package even when an archive
+# has a higher one. A version that an archive also has is downloaded from the
+# first source in apt's order, so the list sorts before the other sources.list.d
+# files (the Regolith archive is sources.list.d/regolith.list).
+echo "::group::Adding the built packages as a local apt repository"
+LOCAL_REPO=$(mktemp -d /tmp/autopkgtest-local.XXXXXX)
+chmod 755 "$LOCAL_REPO"
+cp "${DEB_FILES[@]}" "$LOCAL_REPO/"
+chmod 644 "$LOCAL_REPO"/*.deb
+(
+  cd "$LOCAL_REPO"
+  dpkg-scanpackages . > Packages
+  # without a Release file that lists Packages, apt probes for compressed
+  # indexes first and logs an error for each
+  {
+    echo "Date: $(LC_ALL=C date -Ru)"
+    echo "SHA256:"
+    echo " $(sha256sum Packages | cut -d' ' -f1) $(stat -c %s Packages) Packages"
+  } > Release
+)
+
+for deb in "${DEB_FILES[@]}"; do
+  printf 'Package: %s\nPin: version %s\nPin-Priority: 1001\n\n' \
+    "$(dpkg-deb --field "$deb" Package)" "$(dpkg-deb --field "$deb" Version)"
+done | sudo tee /etc/apt/preferences.d/00autopkgtest-local >/dev/null
+echo "deb [trusted=yes] file:${LOCAL_REPO} ./" | sudo tee /etc/apt/sources.list.d/00autopkgtest-local.list
+cat /etc/apt/preferences.d/00autopkgtest-local
+echo "::endgroup::"
+
 echo "::group::Installing autopkgtest"
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends autopkgtest
@@ -71,13 +107,13 @@ fi
 # shellcheck disable=SC2086
 echo "output-path=${OUTPUT_PATH}" >> $GITHUB_OUTPUT
 
-# --no-built-binaries: test the binaries built above, never rebuild the tree
+# --no-built-binaries: never rebuild the tree; apt installs the binaries built
+# above from the local repository
 rc=0
 sudo autopkgtest \
   --output-dir "$OUTPUT_PATH" \
   --no-built-binaries \
   "${user_args[@]}" \
-  "${DEB_FILES[@]}" \
   "$PACKAGE_PATH" \
   -- null || rc=$?
 
