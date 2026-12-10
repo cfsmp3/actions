@@ -41,6 +41,13 @@ jobs:
           - distro: debian
             codename: trixie
 
+          - distro: fedora
+            codename: 44
+          - distro: fedora
+            codename: 45
+          - distro: fedora
+            codename: rawhide
+
           - distro: ubuntu
             codename: focal
           - distro: ubuntu

@@ -105,6 +105,81 @@ jobs:
           apt-repo-line: ${{ env.apt-repo-line }}
           target-package: ${{ env.target-package }}
 
+  fedora-44:
+    runs-on: ubuntu-24.04
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: unstable
+            copr-repo: "@regolith/regolith-unstable"
+          - stage: testing
+            copr-repo: "@regolith/regolith-testing"
+          - stage: stable
+            copr-repo: "@regolith/regolith"
+    env:
+      target-package: regolith-desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install ${{ env.target-package }} ${{ matrix.stage }} on fedora 44
+        uses: ./test-desktop/fedora/44
+        with:
+          copr-repo: ${{ matrix.copr-repo }}
+          target-package: ${{ env.target-package }}
+
+  fedora-45:
+    runs-on: ubuntu-24.04
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: unstable
+            copr-repo: "@regolith/regolith-unstable"
+          - stage: testing
+            copr-repo: "@regolith/regolith-testing"
+          - stage: stable
+            copr-repo: "@regolith/regolith"
+    env:
+      target-package: regolith-desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install ${{ env.target-package }} ${{ matrix.stage }} on fedora 45
+        uses: ./test-desktop/fedora/45
+        with:
+          copr-repo: ${{ matrix.copr-repo }}
+          target-package: ${{ env.target-package }}
+
+  fedora-rawhide:
+    runs-on: ubuntu-24.04
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: unstable
+            copr-repo: "@regolith/regolith-unstable"
+          - stage: testing
+            copr-repo: "@regolith/regolith-testing"
+          - stage: stable
+            copr-repo: "@regolith/regolith"
+    env:
+      target-package: regolith-desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install ${{ env.target-package }} ${{ matrix.stage }} on fedora rawhide
+        uses: ./test-desktop/fedora/rawhide
+        with:
+          copr-repo: ${{ matrix.copr-repo }}
+          target-package: ${{ env.target-package }}
+
   ubuntu-focal:
     runs-on: ubuntu-24.04
     if: "!contains(github.event.head_commit.message, '[ci skip]')"
