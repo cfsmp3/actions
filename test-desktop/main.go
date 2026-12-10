@@ -13,10 +13,11 @@ type distribution string
 
 const (
 	Debian distribution = "debian"
+	Fedora distribution = "fedora"
 	Ubuntu distribution = "ubuntu"
 )
 
-var supportedDistros = []distribution{Debian, Ubuntu}
+var supportedDistros = []distribution{Debian, Fedora, Ubuntu}
 
 //go:embed _templates/test-docker.tmpl
 var tplDockerTest []byte
@@ -100,14 +101,23 @@ func isDistroSupported(name string) bool {
 	return false
 }
 
-func renderFiles(tpl []byte, name string, distros []Distro) error {
+func render(tpl []byte, name string, distros []Distro) ([]byte, error) {
 	tmpl, err := template.New(name).Parse(string(tpl))
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	var buffer bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buffer, name, distros); err != nil {
+		return nil, err
+	}
+
+	return buffer.Bytes(), nil
+}
+
+func renderFiles(tpl []byte, name string, distros []Distro) error {
+	content, err := render(tpl, name, distros)
+	if err != nil {
 		return err
 	}
 
@@ -116,5 +126,5 @@ func renderFiles(tpl []byte, name string, distros []Distro) error {
 		return err
 	}
 
-	return os.WriteFile(fmt.Sprintf(".github/workflows/%s.yml", name), buffer.Bytes(), 0644)
+	return os.WriteFile(fmt.Sprintf(".github/workflows/%s.yml", name), content, 0644)
 }

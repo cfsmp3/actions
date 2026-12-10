@@ -26,11 +26,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+{{- if eq $name "fedora" }}
+        include:
+          - stage: unstable
+            copr-repo: "@regolith/regolith-unstable"
+          - stage: testing
+            copr-repo: "@regolith/regolith-testing"
+          - stage: stable
+            copr-repo: "@regolith/regolith"
+    env:
+      target-package: regolith-desktop
+{{- else }}
         stage: [experimental, unstable, testing, stable]
     env:
       apt-key-url: http://archive.regolith-desktop.com/regolith.key
       apt-repo-line: "deb [arch=amd64 signed-by=/etc/apt/keyrings/regolith.gpg] http://archive.regolith-desktop.com/{{ $name }}/${{"{{"}} matrix.stage {{"}}"}} {{ . }} main"
       target-package: regolith-desktop
+{{- end }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -38,8 +50,12 @@ jobs:
       - name: Install ${{"{{"}} env.target-package {{"}}"}} ${{"{{"}} matrix.stage {{"}}"}} on {{ $name }} {{ . }}
         uses: ./test-desktop/{{ $name }}/{{ . }}
         with:
+{{- if eq $name "fedora" }}
+          copr-repo: ${{"{{"}} matrix.copr-repo {{"}}"}}
+{{- else }}
           apt-key-url: ${{"{{"}} env.apt-key-url {{"}}"}}
           apt-repo-line: ${{"{{"}} env.apt-repo-line {{"}}"}}
+{{- end }}
           target-package: ${{"{{"}} env.target-package {{"}}"}}
 {{ end -}}
 {{ end -}}

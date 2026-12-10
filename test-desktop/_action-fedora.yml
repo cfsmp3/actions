@@ -1,0 +1,26 @@
+name: Test if `regolith-desktop` is Installable on Fedora
+description: |
+  Test that `regolith-desktop` is installable on a clean Fedora system given a
+  COPR project (e.g. `@regolith/regolith-unstable`) and/or a `.repo` file URL,
+  and package(s) name (e.g. `regolith-session-sway`).
+
+inputs:
+  copr-repo:
+    description: "COPR project to enable with `dnf copr enable` (empty to skip)"
+    required: false
+    default: "@regolith/regolith-unstable"
+  repo-file-url:
+    description: "URL of a dnf `.repo` file to add to /etc/yum.repos.d (optional)"
+    required: false
+    default: ""
+  target-package:
+    description: "Space-separated name of packages to install"
+    required: true
+
+runs:
+  using: docker
+  image: Dockerfile
+  env:
+    COPR_REPO: ${{ inputs.copr-repo }}
+    REPO_FILE_URL: ${{ inputs.repo-file-url }}
+    TARGET_PACKAGE: ${{ inputs.target-package }}
